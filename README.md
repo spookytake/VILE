@@ -2,6 +2,7 @@
   <img src="mark.png" width="104" alt="Хромированная эмблема VILE">
   <h1>VILE</h1>
   <p>Рабочая среда для веб-разработки под Windows</p>
+  <p><strong>Русский</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a></p>
   <p><a href="https://github.com/spookytake/VILE/releases/latest">Скачать для Windows x64</a> · <a href="docs/guide.md">Руководство</a> · <a href="#запуск-из-исходников">Запуск из исходников</a></p>
 </div>
 
