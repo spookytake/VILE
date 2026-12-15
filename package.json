@@ -1,0 +1,82 @@
+{
+  "name": "vile",
+  "version": "1.0.0",
+  "description": "VILE — Creative Development Environment",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild ui.tsx --bundle --minify --outfile=ui.js",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis --x64"
+  },
+  "keywords": [],
+  "author": "VILE",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^42.11.18",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.91.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-breaks": "^4.0.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "productName": "VILE",
+  "build": {
+    "appId": "studio.vile.desktop",
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "mini.js",
+      "mini.html",
+      "orbit.html",
+      "audit.js",
+      "assets.js",
+      "hub.js",
+      "xterm.css",
+      "preload.js",
+      "index.html",
+      "ui.js",
+      "style.css",
+      "icon.ico",
+      "font.woff2",
+      "three.js",
+      "sigil.js",
+      "ui.js.LEGAL.txt",
+      "mark.png",
+      "third-party/**/*"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "artifactName": "VILE-Setup-1.0.0.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false
+    },
+    "npmRebuild": false,
+    "asarUnpack": [
+      "node_modules/node-pty/**/*",
+      "node_modules/@img/**/*",
+      "node_modules/sharp/**/*"
+    ]
+  },
+  "dependencies": {
+    "fontkit": "^2.0.4",
+    "node-pty": "^1.1.0",
+    "sharp": "^0.34.5",
+    "svgo": "^4.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spookytake/VILE.git"
+  },
+  "homepage": "https://github.com/spookytake/VILE"
+}

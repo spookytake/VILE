@@ -1,0 +1,30 @@
+const {_electron}=require('playwright-core'),path=require('path'),fs=require('fs')
+;(async()=>{
+let dir=path.resolve('../qa-audit'+Date.now()),app
+const server=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end('<title>QA</title><style>@media(max-width:500px){body{width:660px}}</style><h1>Title</h1><a href="#missing">link</a><input><img src="data:image/png;base64,AAA"><div id="a"></div><div id="a"></div><script>console.error("sample")</script>')})
+try{
+app=await _electron.launch({executablePath:process.argv[2]||require('electron'),args:['--user-data-dir='+dir,...(process.argv[2]?[]:['.']),'--vile-preview'],timeout:15000})
+const w=await app.firstWindow();w.setDefaultTimeout(7500);w.on('pageerror',console.log)
+await w.waitForTimeout(3000)
+console.log((await w.locator('.audit').innerText()).slice(0,500))
+await w.screenshot({path:'../audit.png'})
+await new Promise(r=>server.listen(0,'127.0.0.1',r))
+const u='http://127.0.0.1:'+server.address().port
+await w.locator('.audit form input').fill(u)
+await w.locator('.audit form button').click()
+await w.locator('.finding').first().waitFor()
+console.log(await w.locator('.finding summary').allInnerTexts())
+await w.locator('.finding').first().click()
+await app.evaluate(({clipboard})=>{clipboard.writeText=text=>global.testCopy=text})
+await w.getByText('Промпт для ИИ').click()
+await w.getByText('Скопировано').waitFor()
+if(!await app.evaluate(()=>global.testCopy?.includes('[390]')))throw Error('copy')
+const target=path.join(dir,'report.txt')
+await app.evaluate(({dialog},f)=>{dialog.showSaveDialog=async()=>({filePath:f})},target)
+await w.getByText('TXT',{exact:true}).click()
+await w.getByText('TXT ✓').waitFor()
+if(fs.readFileSync(target,'utf8')!==await app.evaluate(()=>global.testCopy))throw Error('report')
+console.log('PASS')
+await w.screenshot({path:'../issues.png'})
+}finally{server.close();await app?.close()}
+})()

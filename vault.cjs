@@ -1,0 +1,42 @@
+const {_electron}=require('playwright-core'),path=require('path'),fs=require('fs')
+;(async()=>{
+let dir=path.resolve('../qa-vault'+Date.now()),app
+async function start(){
+app=await _electron.launch({executablePath:process.argv[2]||require('electron'),args:['--user-data-dir='+dir,...(process.argv[2]?[]:['.']),'--vault-preview'],timeout:15000})
+const w=await app.firstWindow();w.setDefaultTimeout(5000);w.on('pageerror',console.log);await w.locator('.vault').waitFor();return w
+}
+try{
+let w=await start()
+await w.waitForTimeout(500)
+await w.screenshot({path:'../vault.png'})
+await w.getByTitle('Настройки').click()
+await w.locator('[type=password]').fill('fake')
+await w.locator('.prefs form button').click()
+await w.getByTitle('Библиотека').click()
+await app.evaluate(()=>{global.fetch=async(_,opt)=>{const a=JSON.parse(opt.body);if(a.messages.length!==2)throw Error();return {ok:true,json:async()=>({choices:[{message:{content:'QA result'}}]})}}})
+await w.locator('.buildPrompt').click()
+for(const [i,s] of ['Сверстать форму заявки','React, TypeScript','Сохранить дизайн и существующие стили','Проверить валидацию и адаптив'].entries())await w.locator('.fields input').nth(i).fill(s)
+await w.getByText('Собрать текст из полей').click()
+await w.screenshot({path:'../builder.png'})
+await w.locator('.enhance').click()
+await w.locator('.accept').click()
+await w.locator('.vSave').click()
+await w.locator('.vFav').click()
+await app.close()
+w=await start()
+await w.locator('.vSearch input').fill('QA result')
+await w.locator('.vSearch button').click()
+await w.getByText('QA result',{exact:true}).waitFor()
+const dst=path.join(dir,'vault.json')
+await app.evaluate(({dialog},f)=>{dialog.showSaveDialog=async()=>({filePath:f})},dst)
+await w.getByTitle('Экспорт JSON').click()
+await w.getByText('JSON ✓').waitFor()
+const list=JSON.parse(fs.readFileSync(dst))
+if(list.length!==7||!list[0].fav)throw Error('save')
+list.push({...list[0],title:'Imported'})
+fs.writeFileSync(dst,JSON.stringify(list))
+await w.locator('.vault input[type=file]').setInputFiles(dst)
+await w.getByText('Добавлено · 1').waitFor()
+console.log('VAULT PASS')
+}finally{await app?.close()}
+})()

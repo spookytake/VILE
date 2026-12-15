@@ -1,0 +1,36 @@
+const {_electron}=require('playwright-core'),path=require('path'),fs=require('fs'),sharp=require('sharp'),assert=require('assert')
+;(async()=>{
+let dir=path.resolve('../qa-inspect'+Date.now()),app
+const server=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end('<style>body{margin:0}div{width:40px;height:30px;background:red}</style><div></div>')})
+try{
+app=await _electron.launch({executablePath:process.argv[2]||require('electron'),args:['--user-data-dir='+dir,...(process.argv[2]?[]:['.']),'--inspect-preview'],timeout:15000})
+const w=await app.firstWindow();w.setDefaultTimeout(7500);w.on('pageerror',console.log)
+const pct=w.locator('.measures strong'),button=w.locator('.modes button')
+await pct.waitFor()
+console.log('demo',await pct.innerText())
+await w.screenshot({path:'../split.png'})
+await button.nth(1).click()
+await w.locator('.modes input').fill('40')
+await button.nth(2).click()
+await w.screenshot({path:'../diff.png'})
+await new Promise(r=>server.listen(0,'127.0.0.1',r))
+const a=path.join(dir,'a.png'),out=path.join(dir,'diff.png')
+await sharp({create:{width:400,height:300,channels:3,background:'white'}}).png().toFile(a)
+await w.locator('.source input').first().setInputFiles(a)
+await w.locator('.source input').last().setInputFiles(a)
+await w.getByText('0.00%',{exact:true}).waitFor()
+await w.locator('.inspect form input').first().fill('127.0.0.1:'+server.address().port)
+await w.locator('.inspect form button').click()
+await w.getByText('1.00%',{exact:true}).waitFor()
+await app.evaluate(({dialog},f)=>{dialog.showSaveDialog=async()=>({filePath:f})},out)
+await w.locator('.saveMap').click()
+await w.locator('.inspect output').waitFor()
+const pixels=await sharp(out).removeAlpha().raw().toBuffer()
+let count=0
+for(let i=0;i<pixels.length;i+=3)if(pixels[i]===255)count++
+assert.equal(count,1200)
+await w.locator('.modes input').fill('255')
+await w.getByText('0.00%',{exact:true}).waitFor()
+console.log('INSPECTOR PASS')
+}finally{server.close();await app?.close()}
+})()

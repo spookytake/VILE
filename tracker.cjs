@@ -1,0 +1,47 @@
+const {_electron}=require('playwright-core'),path=require('path'),fs=require('fs')
+;(async()=>{
+let dir=path.resolve('../qa-tracker'+Date.now()),app
+try{
+app=await _electron.launch({executablePath:process.argv[2]||require('electron'),args:['--user-data-dir='+dir,...(process.argv[2]?[]:['.'])],timeout:15000})
+const w=await app.firstWindow();w.setDefaultTimeout(5000);w.on('pageerror',console.log)
+await w.locator('.welcome .primary').click()
+await w.evaluate(async()=>{
+ const {data}=await window.vile('load')
+ data.sessions=[1,2,3,4,5,6].map((n,i)=>({secs:[12800,10100,7100,0,13300,9500][i],date:Date.now()-86400000*n})).filter(x=>x.secs)
+ data.tasks=[{name:'Проверить адаптив'}, {name:'Собрать лендинг'}]
+ data.elapsed=5300000
+ await window.vile('save',data)
+})
+await w.reload()
+await w.getByTitle('Задачи').click()
+await w.locator('.taskPlay').first().click()
+await w.waitForTimeout(1200)
+await w.locator('.taskPlay').last().click()
+await w.getByTitle('Трекер').click()
+const popup=app.waitForEvent('window',{timeout:5000})
+await w.getByText('Mini VILE').click()
+const m=await popup
+await m.getByText('Собрать лендинг').waitFor({timeout:3000})
+await w.waitForTimeout(1250)
+await m.locator('#pause').click()
+await w.getByText('Старт',{exact:true}).waitFor()
+await w.screenshot({path:'../tracker.png'})
+await m.screenshot({path:'../mini.png'})
+await m.locator('#close').click()
+await w.locator('.finish').click()
+await w.locator('details').first().click()
+await w.getByText('Отчёт за сегодня').click()
+const r=await w.locator('.report textarea').inputValue()
+console.log(r)
+if(!r.includes('Проверить')||!r.includes('лендинг')||!r.includes('Без задачи'))throw Error('parts')
+const file=path.join(dir,'report.txt')
+await app.evaluate(({dialog},f)=>{dialog.showSaveDialog=async()=>({filePath:f})},file)
+await w.getByText('↓ TXT',{exact:false}).click()
+await w.waitForTimeout(400)
+if(fs.readFileSync(file,'utf8')!==r)throw Error('export')
+await w.reload()
+await w.getByTitle('Трекер').click()
+if(await w.locator('details').count()!==6)throw Error('history')
+console.log('TRACKER PASS')
+}finally{await app?.close()}
+})()

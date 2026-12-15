@@ -1,0 +1,7 @@
+* text=auto
+*.png binary
+*.ico binary
+*.woff2 binary
+*.js text eol=lf
+*.tsx text eol=lf
+*.cjs text eol=lf
